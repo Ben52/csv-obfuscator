@@ -1,0 +1,42 @@
+{
+  "name": "csv-obfuscator",
+  "version": "1.0.0",
+  "description": "A data obfuscation tool for CSV files with CLI and Web UI",
+  "type": "module",
+  "main": "dist/core/index.js",
+  "bin": {
+    "csv-obfuscator": "./dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "cli": "tsx src/cli/index.ts",
+    "web": "tsx src/web/server.ts",
+    "start:cli": "node dist/cli/index.js",
+    "start:web": "node dist/web/server.js",
+    "dev": "tsx watch src/web/server.ts"
+  },
+  "keywords": [
+    "csv",
+    "obfuscation",
+    "data-masking",
+    "anonymization",
+    "privacy"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@faker-js/faker": "^9.3.0",
+    "@types/express": "^5.0.0",
+    "@types/inquirer": "^9.0.7",
+    "@types/multer": "^1.4.12",
+    "@types/node": "^22.10.2",
+    "@types/papaparse": "^5.3.15",
+    "chalk": "^5.4.1",
+    "express": "^4.21.2",
+    "inquirer": "^12.3.0",
+    "multer": "^1.4.5-lts.1",
+    "papaparse": "^5.4.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSV Data Obfuscator</title>
+  <style>
+    :root {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-tertiary: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #475569;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+    }
+
+    .card {
+      background: var(--bg-secondary);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .card-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .badge {
+      background: var(--bg-tertiary);
+      color: var(--text-secondary);
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.875rem;
+    }
+
+    .badge.success {
+      background: rgba(34, 197, 94, 0.2);
+      color: var(--success);
+    }
+
+    /* Upload Section */
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 3rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: var(--bg-secondary);
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.1);
+    }
+
+    .upload-zone svg {
+      width: 48px;
+      height: 48px;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .upload-zone h3 {
+      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .upload-zone p {
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    /* File Info */
+    .file-info {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem;
+      background: var(--bg-tertiary);
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .file-icon {
+      width: 40px;
+      height: 40px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .file-details h4 {
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .file-details span {
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+    }
+
+    /* Columns Table */
+    .columns-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .columns-table th {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      background: var(--bg-tertiary);
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .columns-table th:first-child {
+      border-radius: 8px 0 0 8px;
+    }
+
+    .columns-table th:last-child {
+      border-radius: 0 8px 8px 0;
+    }
+
+    .columns-table td {
+      padding: 1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .columns-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .column-name {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .column-samples {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+      font-family: 'SF Mono', Monaco, Consolas, monospace;
+    }
+
+    /* Checkbox */
+    .checkbox-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .checkbox {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      appearance: none;
+      background: transparent;
+    }
+
+    .checkbox:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z'/%3E%3C/svg%3E");
+      background-size: 14px;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    /* Select */
+    .type-select {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      min-width: 150px;
+      cursor: pointer;
+    }
+
+    .type-select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .type-select:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #16a34a;
+    }
+
+    /* Actions */
+    .actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Results */
+    .results {
+      display: none;
+    }
+
+    .results.show {
+      display: block;
+    }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: var(--bg-tertiary);
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    /* Loading */
+    .loading {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 2rem;
+    }
+
+    .loading.show {
+      display: flex;
+    }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Hidden */
+    .hidden {
+      display: none !important;
+    }
+
+    /* Select All */
+    .select-all-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .select-all-wrapper label {
+      color: var(--text-secondary);
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .container {
+        padding: 1rem;
+      }
+
+      h1 {
+        font-size: 1.75rem;
+      }
+
+      .columns-table {
+        display: block;
+        overflow-x: auto;
+      }
+
+      .actions {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.5rem;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.success {
+      border-color: var(--success);
+    }
+
+    .toast.error {
+      border-color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔒 CSV Data Obfuscator</h1>
+      <p>Upload your CSV, select columns to obfuscate, and download the anonymized result</p>
+    </header>
+
+    <!-- Upload Section -->
+    <div id="uploadSection" class="card">
+      <div class="upload-zone" id="uploadZone">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        <h3>Drop your CSV file here</h3>
+        <p>or click to browse</p>
+      </div>
+      <input type="file" id="fileInput" accept=".csv">
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <span>Processing...</span>
+    </div>
+
+    <!-- Columns Section -->
+    <div id="columnsSection" class="card hidden">
+      <div class="card-header">
+        <h2 class="card-title">Configure Obfuscation</h2>
+        <span class="badge" id="rowCount"></span>
+      </div>
+
+      <div class="file-info">
+        <div class="file-icon">
+          <svg width="20" height="20" fill="white" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm4 18H6V4h7v5h5v11z"/>
+          </svg>
+        </div>
+        <div class="file-details">
+          <h4 id="fileName"></h4>
+          <span id="fileStats"></span>
+        </div>
+      </div>
+
+      <div class="select-all-wrapper">
+        <input type="checkbox" class="checkbox" id="selectAll">
+        <label for="selectAll">Select / Deselect All</label>
+      </div>
+
+      <table class="columns-table">
+        <thead>
+          <tr>
+            <th style="width: 50px;">Obfuscate</th>
+            <th>Column</th>
+            <th style="width: 180px;">Data Type</th>
+            <th style="width: 100px;">Unique Values</th>
+          </tr>
+        </thead>
+        <tbody id="columnsBody">
+        </tbody>
+      </table>
+
+      <div class="actions">
+        <button class="btn btn-secondary" id="resetBtn">Reset</button>
+        <button class="btn btn-primary" id="processBtn" disabled>
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+          Obfuscate Selected Columns
+        </button>
+      </div>
+    </div>
+
+    <!-- Results Section -->
+    <div id="resultsSection" class="card results">
+      <div class="card-header">
+        <h2 class="card-title">✅ Obfuscation Complete</h2>
+        <span class="badge success">Success</span>
+      </div>
+
+      <div class="result-stats">
+        <div class="stat-card">
+          <div class="stat-value" id="resultRows">0</div>
+          <div class="stat-label">Rows Processed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="resultCols">0</div>
+          <div class="stat-label">Columns Obfuscated</div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" id="downloadMappingsBtn">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          Download Mappings
+        </button>
+        <button class="btn btn-success" id="downloadCsvBtn">
+          <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Download Obfuscated CSV
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <span id="toastMessage"></span>
+  </div>
+
+  <script>
+    // State
+    let sessionId = null;
+    let originalFileName = '';
+    let columns = [];
+    let dataTypes = [];
+    let resultData = null;
+
+    // DOM Elements
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    const uploadSection = document.getElementById('uploadSection');
+    const columnsSection = document.getElementById('columnsSection');
+    const resultsSection = document.getElementById('resultsSection');
+    const loading = document.getElementById('loading');
+    const columnsBody = document.getElementById('columnsBody');
+    const processBtn = document.getElementById('processBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const selectAll = document.getElementById('selectAll');
+    const downloadCsvBtn = document.getElementById('downloadCsvBtn');
+    const downloadMappingsBtn = document.getElementById('downloadMappingsBtn');
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toastMessage');
+
+    // Initialize
+    async function init() {
+      // Fetch available data types
+      const res = await fetch('/api/types');
+      dataTypes = await res.json();
+      
+      setupEventListeners();
+    }
+
+    function setupEventListeners() {
+      // Upload zone click
+      uploadZone.addEventListener('click', () => fileInput.click());
+      
+      // File input change
+      fileInput.addEventListener('change', handleFileSelect);
+      
+      // Drag and drop
+      uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('dragover');
+      });
+      
+      uploadZone.addEventListener('dragleave', () => {
+        uploadZone.classList.remove('dragover');
+      });
+      
+      uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length > 0 && files[0].name.endsWith('.csv')) {
+          uploadFile(files[0]);
+        } else {
+          showToast('Please upload a CSV file', 'error');
+        }
+      });
+
+      // Select all
+      selectAll.addEventListener('change', () => {
+        const checkboxes = document.querySelectorAll('.column-checkbox');
+        checkboxes.forEach(cb => {
+          cb.checked = selectAll.checked;
+          updateSelectState(cb);
+        });
+        updateProcessButton();
+      });
+
+      // Process button
+      processBtn.addEventListener('click', processFile);
+
+      // Reset button
+      resetBtn.addEventListener('click', reset);
+
+      // Download buttons
+      downloadCsvBtn.addEventListener('click', downloadCsv);
+      downloadMappingsBtn.addEventListener('click', downloadMappings);
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (file) {
+        uploadFile(file);
+      }
+    }
+
+    async function uploadFile(file) {
+      showLoading(true);
+      
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      try {
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const data = await res.json();
+        
+        if (!res.ok) {
+          throw new Error(data.error || 'Upload failed');
+        }
+        
+        sessionId = data.sessionId;
+        originalFileName = data.fileName;
+        columns = data.columns;
+        
+        renderColumns(data);
+        
+        uploadSection.classList.add('hidden');
+        columnsSection.classList.remove('hidden');
+        resultsSection.classList.remove('show');
+        
+        showToast('File uploaded successfully', 'success');
+      } catch (error) {
+        showToast(error.message, 'error');
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function renderColumns(data) {
+      document.getElementById('fileName').textContent = data.fileName;
+      document.getElementById('fileStats').textContent = `${data.rowCount.toLocaleString()} rows • ${data.columns.length} columns`;
+      document.getElementById('rowCount').textContent = `${data.rowCount.toLocaleString()} rows`;
+
+      columnsBody.innerHTML = data.columns.map((col, idx) => `
+        <tr>
+          <td>
+            <div class="checkbox-wrapper">
+              <input type="checkbox" class="checkbox column-checkbox" data-column="${col.name}" data-index="${idx}">
+            </div>
+          </td>
+          <td>
+            <div class="column-name">${escapeHtml(col.name)}</div>
+            <div class="column-samples">${escapeHtml(col.sampleValues.slice(0, 3).join(', '))}</div>
+          </td>
+          <td>
+            <select class="type-select" data-column="${col.name}" disabled>
+              ${dataTypes.map(t => `
+                <option value="${t.value}" ${t.value === col.detectedType ? 'selected' : ''}>
+                  ${t.label}
+                </option>
+              `).join('')}
+            </select>
+          </td>
+          <td style="text-align: center; color: var(--text-secondary);">
+            ${col.uniqueValues.toLocaleString()}
+          </td>
+        </tr>
+      `).join('');
+
+      // Add checkbox listeners
+      document.querySelectorAll('.column-checkbox').forEach(cb => {
+        cb.addEventListener('change', () => {
+          updateSelectState(cb);
+          updateProcessButton();
+          updateSelectAllState();
+        });
+      });
+    }
+
+    function updateSelectState(checkbox) {
+      const select = document.querySelector(`.type-select[data-column="${checkbox.dataset.column}"]`);
+      select.disabled = !checkbox.checked;
+    }
+
+    function updateProcessButton() {
+      const selected = document.querySelectorAll('.column-checkbox:checked').length;
+      processBtn.disabled = selected === 0;
+      processBtn.textContent = selected > 0 
+        ? `Obfuscate ${selected} Column${selected > 1 ? 's' : ''}`
+        : 'Select columns to obfuscate';
+    }
+
+    function updateSelectAllState() {
+      const checkboxes = document.querySelectorAll('.column-checkbox');
+      const checkedCount = document.querySelectorAll('.column-checkbox:checked').length;
+      selectAll.checked = checkedCount === checkboxes.length;
+      selectAll.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
+    }
+
+    async function processFile() {
+      showLoading(true);
+      
+      const configs = [];
+      document.querySelectorAll('.column-checkbox:checked').forEach(cb => {
+        const select = document.querySelector(`.type-select[data-column="${cb.dataset.column}"]`);
+        configs.push({
+          columnName: cb.dataset.column,
+          dataType: select.value
+        });
+      });
+
+      try {
+        const res = await fetch('/api/process', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId,
+            configs,
+            originalFileName
+          })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.error || 'Processing failed');
+        }
+
+        resultData = data;
+        
+        document.getElementById('resultRows').textContent = data.rowsProcessed.toLocaleString();
+        document.getElementById('resultCols').textContent = data.columnsObfuscated;
+        
+        resultsSection.classList.add('show');
+        
+        showToast('Obfuscation complete!', 'success');
+      } catch (error) {
+        showToast(error.message, 'error');
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function downloadCsv() {
+      if (!resultData) return;
+      
+      const blob = new Blob([resultData.csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = resultData.fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadMappings() {
+      if (!resultData) return;
+      
+      const blob = new Blob([JSON.stringify(resultData.mappings, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = resultData.fileName.replace('.csv', '_mappings.json');
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function reset() {
+      sessionId = null;
+      originalFileName = '';
+      columns = [];
+      resultData = null;
+      fileInput.value = '';
+      selectAll.checked = false;
+      
+      uploadSection.classList.remove('hidden');
+      columnsSection.classList.add('hidden');
+      resultsSection.classList.remove('show');
+    }
+
+    function showLoading(show) {
+      loading.classList.toggle('show', show);
+    }
+
+    function showToast(message, type = 'success') {
+      toastMessage.textContent = message;
+      toast.className = `toast ${type}`;
+      toast.classList.add('show');
+      
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Initialize on load
+    init();
+  </script>
+</body>
+</html>
